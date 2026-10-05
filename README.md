@@ -109,6 +109,7 @@ Tato sekce zaznamenává klíčová rozhodnutí učiněná během analýzy a vý
 | **DEC-05** | Finanční model | Změna cen a neměnnost sjednaných výpůjček | **Navrženo** | Snapshot cen do položky výpůjčky při jejím vzniku (immutability) |
 | **DEC-06** | Architektura | Třívrstvá architektura se striktními závislostmi | **Schváleno** | Web API / Presentation -> Application / Service -> Domain / Infrastructure |
 | **DEC-07** | Infrastruktura | Kontejnerizace a databáze | **Schváleno** | Docker Compose + PostgreSQL + migrační nástroj |
+| **DEC-08** | Technologie | Volba jazyka a backendového frameworku | **Schváleno** | Python 3 + FastAPI + SQLAlchemy 2.0 + Alembic |
 
 ---
 
@@ -138,6 +139,11 @@ Tato sekce zaznamenává klíčová rozhodnutí učiněná během analýzy a vý
 - **Kontext:** Majitel upraví ceny v půlce sezóny (např. vánoční přirážka), ale staré rezervace a smlouvy musí být vyúčtovány v dohodnuté výši.
 - **Rozhodnutí:** Ceník má časovou platnost (`valid_from`, `valid_to`). Při vytvoření rezervace nebo výpůjčky se sjednaná jednotková cena i podmínky penále uloží přímo do záznamu položky výpůjčky jako neměnný cenový otisk (snapshot).
 - **Důsledky:** Editace globálního ceníku neovlivní žádnou existující ani rozpracovanou výpůjčku.
+
+#### DEC-08: Volba technologie – Python & FastAPI
+- **Kontext:** Potřeba moderního, vysoce výkonného a typovaného backendu s přehlednou strukturou vrstev a automatickou OpenAPI dokumentací.
+- **Rozhodnutí:** Jako primární technologický stack zvolen **Python 3** s webovým frameworkem **FastAPI**, validační vrstvou **Pydantic v2**, ORM **SQLAlchemy 2.0** a migračním nástrojem **Alembic**. Databáze **PostgreSQL** v Dockeru.
+- **Důsledky:** Rychlý vývoj, nativní asynchronní I/O, automaticky generovaný Swagger UI (`/docs`) pro testování API, striktní Pydantic DTOs a čistá implementace repozitářového vzoru.
 
 ---
 
@@ -248,13 +254,16 @@ erDiagram
 
 ---
 
-## 7. Technologický stack (Konzultováno)
-
-- **Backend / Jádro:** Moderní robustní framework s podporou typování a vrstvené architektury (.NET / C#, Java Spring Boot, nebo TypeScript / NestJS / Node.js).
-- **Databáze:** PostgreSQL v Dockeru.
-- **Migrace:** Verzované migrace odpovídající zvolenému frameworku.
-- **Frontend:** Přehledné responzivní webové rozhraní zaměřené na rychlost práce dispečera na přepážce.
-- **Kontejnerizace:** Docker, Docker Compose.
+## 7. Technologický stack
+- **Jazyk:** Python 3 (typované anotace, `typing`, Pydantic v2)
+- **Webový framework:** FastAPI (ASGI, Uvicorn, asynchronní podpora, dependency injection)
+- **ORM & Databázový přístup:** SQLAlchemy 2.0 (deklarativní mapování, Repository pattern)
+- **Migrace:** Alembic (verzované migrační skripty)
+- **Autentizace & Bezpečnost:** OAuth2 Password Bearer s JWT (PyJWT / python-jose), hashování hesel pomocí Passlib (bcrypt)
+- **Databáze:** PostgreSQL v Docker kontejneru (podpora SQLite pro lokální offline demo)
+- **Frontend pro demo:** Moderní odlehčené HTML5 + CSS3 UI + vestavěný interaktivní Swagger UI (`/docs`)
+- **Testování:** pytest, pytest-asyncio, HTTPX (testovací REST klient)
+- **Kontejnerizace:** Docker, Docker Compose
 
 ---
 
