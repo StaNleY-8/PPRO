@@ -402,7 +402,7 @@ label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
   box-shadow: 0 20px 40px rgba(15, 23, 42, 0.14);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .modal-card-sm { max-width: 420px; }
@@ -457,4 +457,96 @@ label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
   body * { visibility: hidden; }
   #contract-printable, #contract-printable * { visibility: visible; }
   #contract-printable { position: absolute; left: 0; top: 0; width: 100%; }
+}
+
+/* Searchable Dropdown */
+.ss-wrapper {
+  position: relative;
+  min-width: 170px;
+}
+
+.ss-native {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+.ss-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  cursor: pointer;
+  background: var(--bg-white);
+}
+
+.ss-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ss-caret {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.ss-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 220px;
+  z-index: 90;
+  background: var(--bg-white);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  padding: 0.4rem;
+}
+
+.ss-search {
+  width: 100%;
+  padding: 0.42rem 0.65rem;
+  font-size: 0.84rem;
+  margin-bottom: 0.35rem;
+}
+
+.ss-options {
+  max-height: 210px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ss-option {
+  padding: 0.45rem 0.65rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  color: var(--text-main);
+}
+
+.ss-option:hover {
+  background: var(--bg-soft);
+}
+
+.ss-option.active {
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ss-empty {
+  padding: 0.5rem 0.65rem;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  text-align: center;
 }

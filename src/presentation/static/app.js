@@ -416,6 +416,7 @@ window.openEditEquipment = function(id) {
   document.getElementById('eq-wear-status').value = it.wear_status;
   document.getElementById('eq-current-state').value = it.current_state;
   document.getElementById('eq-notes').value = it.notes || '';
+  syncAllSearchableSelects();
   document.getElementById('equipment-modal').classList.remove('hidden');
 };
 document.getElementById('equipment-form').addEventListener('submit', async (e) => {
@@ -600,6 +601,7 @@ function openRentalModal(reservation = null, suggestedIds = []) {
   document.getElementById('rent-from').value = reservation ? reservation.reserved_from.slice(0, 16) : s;
   document.getElementById('rent-to').value = reservation ? reservation.reserved_to.slice(0, 16) : e;
   populateRentalChecklist(suggestedIds);
+  syncAllSearchableSelects();
   document.getElementById('rental-modal').classList.remove('hidden');
 }
 
@@ -682,6 +684,7 @@ window.openReturnModal = function(rentalId) {
     </div>
   `).join('');
   document.getElementById('return-modal').classList.remove('hidden');
+  initSearchableSelects(document.getElementById('return-items-container'));
 };
 
 document.getElementById('return-form').addEventListener('submit', async (e) => {
@@ -806,4 +809,134 @@ document.getElementById('pricing-form').addEventListener('submit', async (e) => 
   }
 });
 
+// --- Searchable Dropdowns (pro všechny select.form-select) ---
+function normalizeSearchText(str) {
+  return String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function closeAllSearchableSelects(exceptMenu = null) {
+  document.querySelectorAll('.ss-menu').forEach((menu) => {
+    if (menu !== exceptMenu) menu.classList.add('hidden');
+  });
+}
+
+function enhanceSearchableSelect(selectEl) {
+  if (!selectEl || selectEl.dataset.ssEnhanced === '1') return;
+  selectEl.dataset.ssEnhanced = '1';
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'ss-wrapper';
+  selectEl.parentNode.insertBefore(wrapper, selectEl);
+  wrapper.appendChild(selectEl);
+  selectEl.classList.add('ss-native');
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'ss-trigger form-select';
+  trigger.innerHTML = '<span class="ss-trigger-label"></span><span class="ss-caret">▾</span>';
+  const labelEl = trigger.querySelector('.ss-trigger-label');
+
+  const menu = document.createElement('div');
+  menu.className = 'ss-menu hidden';
+
+  const searchInput = document.createElement('input');
+  searchInput.type = 'text';
+  searchInput.className = 'ss-search form-input';
+  searchInput.placeholder = 'Hledat...';
+  searchInput.autocomplete = 'off';
+
+  const optionsBox = document.createElement('div');
+  optionsBox.className = 'ss-options';
+
+  menu.appendChild(searchInput);
+  menu.appendChild(optionsBox);
+  wrapper.appendChild(trigger);
+  wrapper.appendChild(menu);
+
+  function renderOptions() {
+    const query = normalizeSearchText(searchInput.value.trim());
+    const opts = Array.from(selectEl.options);
+    const filtered = opts.filter((opt) => !query || normalizeSearchText(opt.textContent).includes(query));
+
+    if (!filtered.length) {
+      optionsBox.innerHTML = '<div class="ss-empty">Nic nenalezeno</div>';
+      return;
+    }
+
+    optionsBox.innerHTML = '';
+    filtered.forEach((opt) => {
+      const div = document.createElement('div');
+      div.className = 'ss-option' + (opt.value === selectEl.value ? ' active' : '');
+      div.textContent = opt.textContent;
+      div.addEventListener('click', () => {
+        selectEl.value = opt.value;
+        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+        syncLabel();
+        menu.classList.add('hidden');
+      });
+      optionsBox.appendChild(div);
+    });
+  }
+
+  function syncLabel() {
+    const selected = selectEl.options[selectEl.selectedIndex];
+    labelEl.textContent = selected ? selected.textContent : 'Vyberte...';
+  }
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = menu.classList.contains('hidden');
+    closeAllSearchableSelects(menu);
+    if (isHidden) {
+      searchInput.value = '';
+      renderOptions();
+      menu.classList.remove('hidden');
+      setTimeout(() => searchInput.focus(), 0);
+    } else {
+      menu.classList.add('hidden');
+    }
+  });
+
+  searchInput.addEventListener('input', renderOptions);
+  searchInput.addEventListener('click', (e) => e.stopPropagation());
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      menu.classList.add('hidden');
+      trigger.focus();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const first = optionsBox.querySelector('.ss-option');
+      if (first) first.click();
+    }
+  });
+
+  selectEl.addEventListener('change', syncLabel);
+  selectEl._ssSync = () => {
+    syncLabel();
+    if (!menu.classList.contains('hidden')) renderOptions();
+  };
+
+  const observer = new MutationObserver(() => syncLabel());
+  observer.observe(selectEl, { childList: true, subtree: true });
+
+  syncLabel();
+}
+
+function initSearchableSelects(root = document) {
+  root.querySelectorAll('select.form-select').forEach(enhanceSearchableSelect);
+}
+
+function syncAllSearchableSelects() {
+  document.querySelectorAll('select.form-select').forEach((sel) => {
+    if (typeof sel._ssSync === 'function') sel._ssSync();
+  });
+}
+
+document.addEventListener('click', () => closeAllSearchableSelects());
+document.addEventListener('reset', () => setTimeout(syncAllSearchableSelects, 0));
+
+initSearchableSelects();
 checkAuth();
