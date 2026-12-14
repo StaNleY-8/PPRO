@@ -1,0 +1,38 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hory_a_voda_web
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=production
+      - DATABASE_URL=postgresql+psycopg2://ppro_user:ppro_password@db:5432/hory_a_voda
+      - SECRET_KEY=docker-compose-secret-key-change-in-production-123456
+      - ACCESS_TOKEN_EXPIRE_MINUTES=120
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    container_name: hory_a_voda_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ppro_user
+      POSTGRES_PASSWORD: ppro_password
+      POSTGRES_DB: hory_a_voda
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ppro_user -d hory_a_voda"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

@@ -102,11 +102,11 @@ Tato sekce zaznamenává klíčová rozhodnutí učiněná během analýzy a vý
 
 | ID | Oblast | Téma / Otevřený bod | Status | Zvolené řešení |
 | :--- | :--- | :--- | :--- | :--- |
-| **DEC-01** | Rezervace | Konkrétní kus vs. typová kapacita | **Navrženo** | Dvoufázová rezervace (typová kvóta s možností vázat konkrétní kus při výdeji) |
-| **DEC-02** | Rezervace | Expirace rezervace po limitním čase | **Navrženo** | Expirace s tolerancí + vizuální semafor pro obsluhu |
-| **DEC-03** | Škodní události | Evidence poškození a vypořádání kauce | **Navrženo** | Protokol o poškození vázaný na položku výpůjčky s odečtem z kauce a auto-servisem |
-| **DEC-04** | Výpůjčky | Částečné vrácení položek a penále | **Navrženo** | Stav výpůjčky rozpadlý na položky; penále počítáno striktně per opožděný kus |
-| **DEC-05** | Finanční model | Změna cen a neměnnost sjednaných výpůjček | **Navrženo** | Snapshot cen do položky výpůjčky při jejím vzniku (immutability) |
+| **DEC-01** | Rezervace | Konkrétní kus vs. typová kapacita | **Implementováno** | Dvoufázová rezervace (typová kvóta s možností vázat konkrétní kus při výdeji) |
+| **DEC-02** | Rezervace | Expirace rezervace po limitním čase | **Implementováno** | Expirace s tolerancí + vizuální semafor pro obsluhu |
+| **DEC-03** | Škodní události | Evidence poškození a vypořádání kauce | **Implementováno** | Protokol o poškození vázaný na položku výpůjčky s odečtem z kauce a auto-servisem |
+| **DEC-04** | Výpůjčky | Částečné vrácení položek a penále | **Implementováno** | Stav výpůjčky rozpadlý na položky; penále počítáno striktně per opožděný kus |
+| **DEC-05** | Finanční model | Změna cen a neměnnost sjednaných výpůjček | **Implementováno** | Snapshot cen do položky výpůjčky i rezervace při jejím vzniku (immutability) |
 | **DEC-06** | Architektura | Třívrstvá architektura se striktními závislostmi | **Schváleno** | Web API / Presentation -> Application / Service -> Domain / Infrastructure |
 | **DEC-07** | Infrastruktura | Kontejnerizace a databáze | **Schváleno** | Docker Compose + PostgreSQL + migrační nástroj |
 | **DEC-08** | Technologie | Volba jazyka a backendového frameworku | **Schváleno** | Python 3 + FastAPI + SQLAlchemy 2.0 + Alembic |
@@ -270,9 +270,9 @@ erDiagram
 ## 8. Plán realizace a milníky
 
 - [x] **Milník 0:** Inicializace repozitáře, technická specifikace zadání, rozhodovací deník, pravidla vývoje (`AGENTS.md`).
-- [ ] **Milník 1 (4. cvičení):** Finální schválení volby zadání a detailního návrhu datového modelu s vyučujícím.
-- [ ] **Milník 2:** Nastavení Docker Compose, inicializace databáze, migrací a seedu syntetických dat.
-- [ ] **Milník 3:** Implementace doménové a aplikační vrstvy (ochrana proti kolizím rezervací, správa kusu a servisu, tarifikace).
-- [ ] **Milník 4:** Automatizované testy (unitní a integrační ověření obchodních pravidel).
-- [ ] **Milník 5:** Uživatelské rozhraní pro přepážku („rychlá ranní sobota“, výdej, vracení, částečné vracení, tisk).
-- [ ] **Milník 6:** Finální dokumentace, příprava k obhajobě.
+- [x] **Milník 1 (4. cvičení):** Finální schválení volby zadání a detailního návrhu datového modelu s vyučujícím.
+- [x] **Milník 2:** Nastavení Docker Compose, inicializace databáze, migrací (Alembic) a seedu syntetických dat.
+- [x] **Milník 3:** Implementace doménové a aplikační vrstvy (ochrana proti kolizím rezervací, správa kusu a servisu, tarifikace včetně víkendového pravidla od pátku 12:00).
+- [x] **Milník 4:** Automatizované testy (unitní a integrační ověření obchodních pravidel i REST API).
+- [x] **Milník 5:** Uživatelské rozhraní pro přepážku („rychlá ranní sobota“, výdej, vracení, částečné vracení, servisní kniha, tisk smlouvy).
+- [x] **Milník 6:** Finální dokumentace, příprava k obhajobě.

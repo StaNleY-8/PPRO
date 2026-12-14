@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="cs">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hory a voda – Půjčovna sportovního vybavení</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css?v=5">
+</head>
+
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-text">
+          <h1>Hory a voda</h1>
+          <span class="badge">Půjčovna vybavení – Martin Řehák</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a href="/docs" target="_blank" class="btn btn-secondary btn-sm" id="btn-swagger">OpenAPI /docs</a>
+        <div id="user-profile-badge" class="user-badge hidden">
+          <div class="user-avatar" id="user-avatar">M</div>
+          <div class="user-info">
+            <span class="user-name" id="user-display-name">Martin Řehák</span>
+            <span class="user-role" id="user-display-role">Správce</span>
+          </div>
+          <button id="btn-logout" class="btn btn-outline btn-sm btn-icon" title="Odhlásit se">✕</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- LOGIN -->
+    <section id="login-section" class="auth-section">
+      <div class="auth-card">
+        <div class="auth-card-header">
+          <h2>Přihlášení do půjčovny</h2>
+        </div>
+        <form id="login-form" class="auth-form">
+          <div class="form-group">
+            <label for="login-username">Uživatelské jméno</label>
+            <input type="text" id="login-username" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label for="login-password">Heslo</label>
+            <input type="password" id="login-password" class="form-input" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Přihlásit se</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard-section" class="dashboard-section hidden">
+      <!-- Top Metrics -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-icon metric-icon-success">✓</div>
+          <div class="metric-content">
+            <span class="metric-title">Volné k výdeji</span>
+            <h3 class="metric-value" id="metric-available">0</h3>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon metric-icon-info">📦</div>
+          <div class="metric-content">
+            <span class="metric-title">Právě venku</span>
+            <h3 class="metric-value" id="metric-out">0</h3>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon metric-icon-warning">⚠</div>
+          <div class="metric-content">
+            <span class="metric-title">Po termínu / V servisu</span>
+            <h3 class="metric-value" id="metric-overdue-service">0 / 0</h3>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon metric-icon-primary">📅</div>
+          <div class="metric-content">
+            <span class="metric-title">Rezervace (Expir.)</span>
+            <h3 class="metric-value" id="metric-reservations">0 (0)</h3>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="nav-tabs" id="main-tabs">
+        <button class="nav-tab active" data-tab="dispatch">Sobotní dispečink</button>
+        <button class="nav-tab" data-tab="inventory">Inventář</button>
+        <button class="nav-tab" data-tab="customers">Zákazníci</button>
+        <button class="nav-tab" data-tab="reservations">Rezervace</button>
+        <button class="nav-tab" data-tab="rentals">Výpůjčky & Vracení</button>
+        <button class="nav-tab" data-tab="services">Servisní kniha</button>
+        <button class="nav-tab" data-tab="reports">Ceník & Přehledy</button>
+      </div>
+
+      <!-- TAB 1: DISPATCH BOARD -->
+      <div id="tab-dispatch" class="tab-panel section-stack">
+        <div class="toolbar-card">
+          <div>
+            <h2>Rychlý přehled dostupnosti („Sobotní ráno“)</h2>
+            <p id="dispatch-subtitle">Okamžitý stav všech fyzických kusů a rezervací bez overbookingu</p>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-quick-rental" class="btn btn-primary">+ Nová výpůjčka</button>
+            <button id="btn-quick-reservation" class="btn btn-secondary">+ Nová rezervace</button>
+            <button id="btn-refresh-all" class="btn btn-outline btn-sm">Obnovit vše</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Inv. číslo</th>
+                  <th>Kategorie</th>
+                  <th>Velikost</th>
+                  <th>Opotřebení</th>
+                  <th>Stav</th>
+                  <th>Okamžitý výdej</th>
+                </tr>
+              </thead>
+              <tbody id="dispatch-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: INVENTORY -->
+      <div id="tab-inventory" class="tab-panel hidden section-stack">
+        <div class="toolbar-card">
+          <div class="toolbar-filters">
+            <div class="search-input-wrapper">
+              <input type="text" id="filter-search" class="form-input form-input-search" placeholder="Hledat inv. číslo či velikost...">
+            </div>
+            <select id="filter-category" class="form-select"><option value="">Všechny kategorie</option></select>
+            <select id="filter-state" class="form-select">
+              <option value="">Všechny stavy</option>
+              <option value="AVAILABLE">Volné</option>
+              <option value="RENTED">Půjčeno</option>
+              <option value="IN_SERVICE">V servisu</option>
+              <option value="RETIRED">Vyřazeno</option>
+            </select>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-open-category-modal" class="btn btn-secondary">+ Kategorie</button>
+            <button id="btn-open-equipment-modal" class="btn btn-primary">+ Nový kus</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Inv. číslo</th>
+                  <th>Kategorie</th>
+                  <th>Velikost</th>
+                  <th>Rok</th>
+                  <th>Opotřebení</th>
+                  <th>Stav</th>
+                  <th>Poznámka</th>
+                  <th class="text-right">Akce</th>
+                </tr>
+              </thead>
+              <tbody id="equipment-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: CUSTOMERS -->
+      <div id="tab-customers" class="tab-panel hidden section-stack">
+        <div class="toolbar-card">
+          <div class="toolbar-filters">
+            <input type="text" id="customer-search" class="form-input" placeholder="Hledat jméno, telefon nebo doklad...">
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-open-customer-modal" class="btn btn-primary">+ Nový zákazník</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Jméno a příjmení</th>
+                  <th>Telefon</th>
+                  <th>Číslo dokladu</th>
+                  <th>Poznámka</th>
+                  <th>Stav</th>
+                </tr>
+              </thead>
+              <tbody id="customers-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: RESERVATIONS -->
+      <div id="tab-reservations" class="tab-panel hidden section-stack">
+        <div class="toolbar-card">
+          <div>
+            <h2>Rezervace dopředu (typová kapacita i konkrétní kus)</h2>
+            <p>Expirované rezervace po 10:00 se označí ke schválení uvolnění obsluhou (DEC-02)</p>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-refresh-expirations" class="btn btn-secondary btn-sm">Zkontrolovat expirace</button>
+            <button id="btn-open-reservation-modal" class="btn btn-primary">+ Nová rezervace</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Číslo</th>
+                  <th>Zákazník</th>
+                  <th>Termín od–do</th>
+                  <th>Držet do</th>
+                  <th>Požadované položky</th>
+                  <th>Stav</th>
+                  <th class="text-right">Akce</th>
+                </tr>
+              </thead>
+              <tbody id="reservations-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: RENTALS & RETURNS -->
+      <div id="tab-rentals" class="tab-panel hidden section-stack">
+        <div class="toolbar-card">
+          <div>
+            <h2>Výpůjčky, částečné vracení, kauce a smlouvy</h2>
+            <p>Výpočet ceny s víkendovým pravidlem (od pátku 12:00 = 2 dny) a penále za opožděné kusy</p>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-open-rental-modal" class="btn btn-primary">+ Vydat výpůjčku</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Číslo</th>
+                  <th>Zákazník</th>
+                  <th>Od – Plán. návrat</th>
+                  <th>Položky</th>
+                  <th>Cena / Kauce</th>
+                  <th>Stav</th>
+                  <th class="text-right">Akce</th>
+                </tr>
+              </thead>
+              <tbody id="rentals-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: SERVICE BOOK -->
+      <div id="tab-services" class="tab-panel hidden section-stack">
+        <div class="toolbar-card">
+          <div>
+            <h2>Servisní kniha a odstávky</h2>
+            <p>Kus v servisu je automaticky blokován pro výpůjčky i rezervace</p>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-open-service-modal" class="btn btn-primary">+ Poslat na servis</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Inv. číslo</th>
+                  <th>Typ servisu</th>
+                  <th>Zahájeno</th>
+                  <th>Stav</th>
+                  <th>Popis</th>
+                  <th>Cena</th>
+                  <th class="text-right">Akce</th>
+                </tr>
+              </thead>
+              <tbody id="services-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 7: PRICING & REPORTS -->
+      <div id="tab-reports" class="tab-panel hidden section-stack">
+        <div class="toolbar-card">
+          <div>
+            <h2>Aktuální ceník kategorií</h2>
+            <p>Změna ceníku platí od zvoleného data a neovlivní dříve uzavřené smlouvy (DEC-05)</p>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-open-pricing-modal" class="btn btn-primary">+ Nová sazba ceníku</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Kategorie</th>
+                  <th>Rozsah dní</th>
+                  <th>Denní sazba</th>
+                  <th>Penále / den</th>
+                  <th>Platnost od</th>
+                </tr>
+              </thead>
+              <tbody id="pricing-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-card-header">
+            <div>
+              <h2>Po termínu vrácení & Co je právě venku</h2>
+              <p>Opožděné položky s průběžným výpočtem sankčního penále</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Výpůjčka</th>
+                  <th>Zákazník</th>
+                  <th>Kus</th>
+                  <th>Plán. návrat</th>
+                  <th>Zpoždění</th>
+                  <th>Průběžné penále</th>
+                </tr>
+              </thead>
+              <tbody id="report-out-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-card-header">
+            <div>
+              <h2>Vytíženost kusů (podklad pro dokup vybavení)</h2>
+              <p>Počet výpůjček, součet dnů a tržba jednotlivých fyzických kusů</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Inv. číslo</th>
+                  <th>Kategorie</th>
+                  <th>Velikost</th>
+                  <th>Počet výpůjček</th>
+                  <th>Účtované dny</th>
+                  <th>Tržba celkem</th>
+                  <th>Škody</th>
+                </tr>
+              </thead>
+              <tbody id="report-util-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODALS -->
+  <div id="equipment-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-equipment-title">Zaevidovat vybavení</h3>
+        <button type="button" class="modal-close" onclick="closeModal('equipment-modal')">&times;</button>
+      </div>
+      <form id="equipment-form">
+        <input type="hidden" id="eq-edit-id">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Inventární číslo *</label>
+              <input type="text" id="eq-inventory-number" class="form-input font-mono" required>
+            </div>
+            <div class="form-group flex-1">
+              <label>Kategorie *</label>
+              <select id="eq-category-id" class="form-select" required></select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Velikost *</label>
+              <input type="text" id="eq-size-value" class="form-input" placeholder="170 cm / EU 42" required>
+            </div>
+            <div class="form-group flex-1">
+              <label>Rok pořízení *</label>
+              <input type="number" id="eq-manufacture-year" class="form-input" value="2024" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Opotřebení</label>
+              <select id="eq-wear-status" class="form-select">
+                <option value="NEW">NEW</option>
+                <option value="GOOD" selected>GOOD</option>
+                <option value="WORN">WORN</option>
+                <option value="DAMAGED">DAMAGED</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label>Aktuální stav</label>
+              <select id="eq-current-state" class="form-select">
+                <option value="AVAILABLE" selected>AVAILABLE</option>
+                <option value="IN_SERVICE">IN_SERVICE</option>
+                <option value="RENTED">RENTED</option>
+                <option value="RETIRED">RETIRED</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Poznámka</label>
+            <textarea id="eq-notes" class="form-textarea" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('equipment-modal')">Zrušit</button>
+          <button type="submit" class="btn btn-primary">Uložit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="category-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3>Nová kategorie</h3>
+        <button type="button" class="modal-close" onclick="closeModal('category-modal')">&times;</button>
+      </div>
+      <form id="category-form">
+        <div class="modal-body">
+          <div class="form-group"><label>Kód *</label><input type="text" id="cat-code" class="form-input font-mono" required></div>
+          <div class="form-group"><label>Název *</label><input type="text" id="cat-name" class="form-input" required></div>
+          <div class="form-group"><label>Popis</label><input type="text" id="cat-description" class="form-input"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('category-modal')">Zrušit</button>
+          <button type="submit" class="btn btn-primary">Vytvořit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="customer-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3>Nový zákazník</h3>
+        <button type="button" class="modal-close" onclick="closeModal('customer-modal')">&times;</button>
+      </div>
+      <form id="customer-form">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group flex-1"><label>Jméno *</label><input type="text" id="cust-first" class="form-input" required></div>
+            <div class="form-group flex-1"><label>Příjmení *</label><input type="text" id="cust-last" class="form-input" required></div>
+          </div>
+          <div class="form-group"><label>Telefon *</label><input type="text" id="cust-phone" class="form-input" required></div>
+          <div class="form-group"><label>Číslo dokladu (OP/Pas) *</label><input type="text" id="cust-idcard" class="form-input font-mono" required></div>
+          <div class="form-group"><label>Poznámka</label><input type="text" id="cust-notes" class="form-input"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('customer-modal')">Zrušit</button>
+          <button type="submit" class="btn btn-primary">Uložit zákazníka</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="reservation-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Nová rezervace (typová kapacita)</h3>
+        <button type="button" class="modal-close" onclick="closeModal('reservation-modal')">&times;</button>
+      </div>
+      <form id="reservation-form">
+        <div class="modal-body">
+          <div class="form-group"><label>Zákazník *</label><select id="res-customer-id" class="form-select" required></select></div>
+          <div class="form-row">
+            <div class="form-group flex-1"><label>Od *</label><input type="datetime-local" id="res-from" class="form-input" required></div>
+            <div class="form-group flex-1"><label>Do *</label><input type="datetime-local" id="res-to" class="form-input" required></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1"><label>Kategorie *</label><select id="res-category-id" class="form-select" required></select></div>
+            <div class="form-group flex-1"><label>Požadovaná velikost *</label><input type="text" id="res-size" class="form-input" placeholder="170 cm" required></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1"><label>Tolerance velikosti (±)</label><input type="number" step="0.5" id="res-tolerance" class="form-input" value="2"></div>
+            <div class="form-group flex-1"><label>Počet kusů</label><input type="number" min="1" id="res-qty" class="form-input" value="1"></div>
+          </div>
+          <div class="form-group"><label>Poznámka</label><input type="text" id="res-notes" class="form-input"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('reservation-modal')">Zrušit</button>
+          <button type="submit" class="btn btn-primary">Rezervovat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="rental-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="rental-modal-title">Nová výpůjčka</h3>
+        <button type="button" class="modal-close" onclick="closeModal('rental-modal')">&times;</button>
+      </div>
+      <form id="rental-form">
+        <input type="hidden" id="rent-reservation-id">
+        <div class="modal-body">
+          <div class="form-group"><label>Zákazník *</label><select id="rent-customer-id" class="form-select" required></select></div>
+          <div class="form-row">
+            <div class="form-group flex-1"><label>Výdej od *</label><input type="datetime-local" id="rent-from" class="form-input" required></div>
+            <div class="form-group flex-1"><label>Plán. vrácení *</label><input type="datetime-local" id="rent-to" class="form-input" required></div>
+          </div>
+          <div class="form-group">
+            <label>Vybavení (vyberte jeden nebo více volných kusů) *</label>
+            <div id="rent-items-checklist" style="max-height: 160px; overflow-y: auto; border: 1px solid var(--border-subtle); padding: 0.6rem; border-radius: 6px;"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1"><label>Hotovostní kauce (Kč)</label><input type="number" step="50" id="rent-deposit" class="form-input" value="1000"></div>
+            <div class="form-group flex-1"><label>Individuální sleva (Kč)</label><input type="number" step="50" id="rent-discount" class="form-input" value="0"></div>
+          </div>
+          <div class="form-group"><label>Poznámka</label><input type="text" id="rent-notes" class="form-input"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('rental-modal')">Zrušit</button>
+          <button type="submit" class="btn btn-primary">Vydat výpůjčku</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="return-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <h3 id="return-modal-title">Vrácení položek výpůjčky</h3>
+        <button type="button" class="modal-close" onclick="closeModal('return-modal')">&times;</button>
+      </div>
+      <form id="return-form">
+        <input type="hidden" id="return-rental-id">
+        <div class="modal-body" id="return-items-container"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('return-modal')">Zrušit</button>
+          <button type="submit" class="btn btn-primary">Potvrdit vrácení</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="service-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3>Nový servisní záznam</h3>
+        <button type="button" class="modal-close" onclick="closeModal('service-modal')">&times;</button>
+      </div>
+      <form id="service-form">
+        <div class="modal-body">
+          <div class="form-group"><label>Kus vybavení *</label><select id="srv-item-id" class="form-select" required></select></div>
+          <div class="form-group">
+            <label>Typ úkonu *</label>
+            <select id="srv-type" class="form-select">
+              <option value="EDGE_SHARPENING">Broušení hran</option>
+              <option value="WAXING">Voskování</option>
+              <option value="BASE_REPAIR">Oprava skluznice</option>
+              <option value="BINDING_CHECK">Seřízení vázání</option>
+              <option value="GENERAL_MAINTENANCE">Obecná údržba</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Popis závady / úkonu</label><textarea id="srv-desc" class="form-textarea" rows="2"></textarea></div>
+          <div class="form-group"><label>Odhadovaná cena (Kč)</label><input type="number" id="srv-cost" class="form-input" value="0"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('service-modal')">Zrušit</button>
+          <button type="submit" class="btn btn-primary">Odeslat do servisu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="pricing-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3>Nová ceníková sazba</h3>
+        <button type="button" class="modal-close" onclick="closeModal('pricing-modal')">&times;</button>
+      </div>
+      <form id="pricing-form">
+        <div class="modal-body">
+          <div class="form-group"><label>Kategorie *</label><select id="pr-category-id" class="form-select" required></select></div>
+          <div class="form-row">
+            <div class="form-group flex-1"><label>Od dní *</label><input type="number" min="1" id="pr-min-days" class="form-input" value="1" required></div>
+            <div class="form-group flex-1"><label>Do dní (prázdné = ∞)</label><input type="number" min="1" id="pr-max-days" class="form-input" value="3"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1"><label>Denní sazba (Kč) *</label><input type="number" step="10" id="pr-rate" class="form-input" required></div>
+            <div class="form-group flex-1"><label>Penále/den (Kč) *</label><input type="number" step="10" id="pr-penalty" class="form-input" required></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('pricing-modal')">Zrušit</button>
+          <button type="submit" class="btn btn-primary">Uložit sazbu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="info-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <h3 id="info-modal-title">Detail</h3>
+        <button type="button" class="modal-close" onclick="closeModal('info-modal')">&times;</button>
+      </div>
+      <div class="modal-body" id="info-modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('info-modal')">Zavřít</button>
+        <button type="button" class="btn btn-primary hidden" id="btn-print-contract" onclick="window.print()">Tisknout smlouvu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=3"></script>
+</body>
+
+</html>
